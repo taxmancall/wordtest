@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spelling Bee — Lesson 4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --board: #1f3a2e;
+    --board-dark: #16281f;
+    --chalk: #f4f1e6;
+    --chalk-dim: #cfd6c9;
+    --yellow: #f2c94c;
+    --coral: #f2795c;
+    --sky: #6ec1e4;
+    --green-ok: #6fbf73;
+    --red-no: #e2695b;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(ellipse at 50% -10%, rgba(255,255,255,0.06), transparent 55%),
+      var(--board);
+    background-color:var(--board);
+    font-family:'Nunito', sans-serif;
+    color:var(--chalk);
+    display:flex;
+    justify-content:center;
+    padding:32px 16px 60px;
+  }
+  .wrap{ width:100%; max-width:640px; }
+
+  .chalk-title{
+    font-family:'Kalam', cursive;
+    font-weight:700;
+    font-size:38px;
+    text-align:center;
+    color:var(--chalk);
+    text-shadow: 0 0 1px rgba(244,241,230,0.35);
+    margin:0 0 4px;
+    letter-spacing:0.5px;
+  }
+  .subtitle{
+    text-align:center;
+    color:var(--chalk-dim);
+    font-size:14px;
+    margin-bottom:26px;
+  }
+
+  .board-frame{
+    border:6px solid #0f2018;
+    border-radius:14px;
+    background:var(--board-dark);
+    box-shadow: inset 0 0 40px rgba(0,0,0,0.35), 0 8px 24px rgba(0,0,0,0.3);
+    padding:26px 22px 22px;
+  }
+
+  .progress-row{
+    display:flex;
+    gap:7px;
+    justify-content:center;
+    margin-bottom:20px;
+    flex-wrap:wrap;
+  }
+  .dot{
+    width:16px;height:16px;border-radius:50%;
+    background:rgba(244,241,230,0.15);
+    border:1.5px solid rgba(244,241,230,0.3);
+    transition: all .25s;
+  }
+  .dot.done-correct{ background:var(--green-ok); border-color:var(--green-ok);}
+  .dot.done-wrong{ background:var(--red-no); border-color:var(--red-no);}
+  .dot.current{ box-shadow:0 0 0 3px rgba(242,201,76,0.4); border-color:var(--yellow); }
+
+  .score-line{
+    text-align:center;
+    font-size:13px;
+    color:var(--chalk-dim);
+    margin-bottom:18px;
+  }
+  .score-line b{ color:var(--yellow); }
+
+  .word-num{
+    text-align:center;
+    font-family:'Kalam', cursive;
+    color:var(--sky);
+    font-size:16px;
+    margin-bottom:6px;
+  }
+
+  .stage{
+    background:rgba(244,241,230,0.03);
+    border:1px dashed rgba(244,241,230,0.25);
+    border-radius:12px;
+    padding:24px 18px;
+    text-align:center;
+    margin-bottom:20px;
+  }
+
+  .listen-btn{
+    display:inline-flex;
+    align-items:center;
+    gap:10px;
+    background:var(--sky);
+    color:#0f2018;
+    border:none;
+    border-radius:999px;
+    padding:14px 26px;
+    font-family:'Nunito', sans-serif;
+    font-weight:800;
+    font-size:16px;
+    cursor:pointer;
+    transition: transform .12s ease;
+  }
+  .listen-btn:hover{ transform: translateY(-1px); }
+  .listen-btn:active{ transform: translateY(0px) scale(0.98); }
+
+  .pos-tag{
+    display:inline-block;
+    margin-top:10px;
+    font-size:12px;
+    color:var(--chalk-dim);
+    font-style:italic;
+  }
+
+  .mic-row{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:12px;
+    margin-bottom:18px;
+  }
+  .mic-btn{
+    width:84px;height:84px;
+    border-radius:50%;
+    border:3px solid var(--coral);
+    background:transparent;
+    color:var(--coral);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    transition: all .15s ease;
+  }
+  .mic-btn svg{ width:32px; height:32px; }
+  .mic-btn.listening{
+    background:var(--coral);
+    color:var(--board-dark);
+    box-shadow: 0 0 0 8px rgba(242,121,92,0.15);
+    animation: pulse 1.2s infinite;
+  }
+  @keyframes pulse{
+    0%{ box-shadow: 0 0 0 6px rgba(242,121,92,0.18); }
+    50%{ box-shadow: 0 0 0 14px rgba(242,121,92,0.06); }
+    100%{ box-shadow: 0 0 0 6px rgba(242,121,92,0.18); }
+  }
+  .mic-label{ font-size:13px; color:var(--chalk-dim); text-align:center; min-height:18px; }
+
+  .tiles{
+    display:flex;
+    gap:8px;
+    justify-content:center;
+    flex-wrap:wrap;
+    min-height:52px;
+    margin-bottom:16px;
+  }
+  .tile{
+    width:38px; height:44px;
+    border:2px solid rgba(244,241,230,0.3);
+    border-radius:8px;
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Kalam', cursive;
+    font-size:20px;
+    font-weight:700;
+    background:rgba(244,241,230,0.04);
+    text-transform:uppercase;
+  }
+  .tile.ok{ background:rgba(111,191,115,0.18); border-color:var(--green-ok); color:var(--green-ok); }
+  .tile.no{ background:rgba(226,105,91,0.18); border-color:var(--red-no); color:var(--red-no); }
+  .tile.extra{ background:rgba(242,201,76,0.15); border-color:var(--yellow); color:var(--yellow); }
+  .tile.empty{ opacity:0.4; }
+
+  .action-row{
+    display:flex; gap:10px; justify-content:center; flex-wrap:wrap;
+    margin-bottom:8px;
+  }
+  .btn{
+    border:none; border-radius:999px; padding:11px 20px;
+    font-family:'Nunito',sans-serif; font-weight:700; font-size:14px;
+    cursor:pointer;
+  }
+  .btn-check{ background:var(--yellow); color:var(--board-dark); }
+  .btn-retry{ background:transparent; color:var(--chalk); border:1.5px solid rgba(244,241,230,0.4); }
+  .btn-next{ background:var(--green-ok); color:var(--board-dark); }
+  .btn:disabled{ opacity:0.35; cursor:not-allowed; }
+
+  .feedback{
+    text-align:center;
+    font-family:'Kalam', cursive;
+    font-size:18px;
+    min-height:26px;
+    margin:10px 0 4px;
+  }
+  .feedback.correct{ color:var(--green-ok); }
+  .feedback.wrong{ color:var(--red-no); }
+  .reveal{
+    text-align:center;
+    font-size:13px;
+    color:var(--chalk-dim);
+  }
+  .reveal b{ color:var(--sky); letter-spacing:2px; }
+
+  .type-toggle{
+    text-align:center;
+    margin-top:6px;
+  }
+  .type-toggle button{
+    background:none;
+    border:none;
+    color:var(--chalk-dim);
+    text-decoration:underline;
+    font-size:12px;
+    cursor:pointer;
+    font-family:'Nunito',sans-serif;
+  }
+  .type-input-row{
+    display:flex;
+    justify-content:center;
+    gap:8px;
+    margin:10px 0 4px;
+  }
+  .type-input-row input{
+    background:rgba(244,241,230,0.06);
+    border:1.5px solid rgba(244,241,230,0.35);
+    border-radius:8px;
+    padding:10px 14px;
+    color:var(--chalk);
+    font-family:'Kalam', cursive;
+    font-size:16px;
+    letter-spacing:3px;
+    text-align:center;
+    width:220px;
+  }
+  .type-input-row input::placeholder{ color:rgba(244,241,230,0.35); letter-spacing:1px; font-family:'Nunito',sans-serif; font-size:13px;}
+
+  .notice{
+    text-align:center;
+    font-size:12px;
+    color:var(--yellow);
+    background:rgba(242,201,76,0.08);
+    border:1px solid rgba(242,201,76,0.25);
+    border-radius:8px;
+    padding:8px 12px;
+    margin-bottom:16px;
+  }
+
+  .final-screen{
+    text-align:center;
+    padding:20px 0;
+  }
+  .final-screen .big{
+    font-family:'Kalam', cursive;
+    font-size:32px;
+    color:var(--yellow);
+    margin-bottom:8px;
+  }
+  .final-list{
+    text-align:left;
+    max-width:320px;
+    margin:18px auto 0;
+    font-size:13px;
+    color:var(--chalk-dim);
+  }
+  .final-list div{ display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px dashed rgba(244,241,230,0.12); }
+  .final-list span.ok{ color:var(--green-ok); }
+  .final-list span.no{ color:var(--red-no); }
+
+  .hidden{ display:none !important; }
+
+  footer.hint{
+    text-align:center;
+    font-size:11px;
+    color:rgba(244,241,230,0.35);
+    margin-top:18px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 class="chalk-title">🐝 Spelling Bee — Lesson 4</h1>
+  <p class="subtitle">단어 발음을 듣고, 스펠링을 한 글자씩 소리 내어 말해보세요</p>
+
+  <div class="board-frame">
+
+    <div id="quizScreen">
+      <div class="progress-row" id="progressRow"></div>
+      <div class="score-line">점수: <b id="scoreText">0 / 0</b></div>
+
+      <div class="word-num" id="wordNum">1 / 10</div>
+
+      <div class="stage">
+        <button class="listen-btn" id="listenBtn">
+          🔊 단어 듣기
+        </button>
+        <div class="pos-tag" id="posTag"></div>
+      </div>
+
+      <div id="micArea">
+        <div class="mic-row">
+          <button class="mic-btn" id="micBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="9" y="2" width="6" height="12" rx="3"/>
+              <path d="M5 10a7 7 0 0 0 14 0"/>
+              <line x1="12" y1="19" x2="12" y2="22"/>
+            </svg>
+          </button>
+          <div class="mic-label" id="micLabel">눌러서 스펠링을 한 글자씩 말해보세요 (예: S · Y · M · P...)</div>
+        </div>
+      </div>
+
+      <div id="typeArea" class="hidden">
+        <div class="type-input-row">
+          <input type="text" id="typeInput" placeholder="스펠링을 입력하세요" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="tiles" id="tiles"></div>
+
+      <div class="feedback" id="feedback"></div>
+      <div class="reveal hidden" id="reveal"></div>
+
+      <div class="action-row">
+        <button class="btn btn-check" id="checkBtn" disabled>채점하기</button>
+        <button class="btn btn-retry" id="retryBtn">다시 말하기</button>
+        <button class="btn btn-next hidden" id="nextBtn">다음 단어 →</button>
+      </div>
+
+      <div class="notice hidden" id="notice"></div>
+
+      <div class="type-toggle">
+        <button id="toggleModeBtn">마이크 대신 타이핑으로 할게요</button>
+      </div>
+    </div>
+
+    <div id="finalScreen" class="final-screen hidden">
+      <div class="big" id="finalScore"></div>
+      <div id="finalMsg" style="color:var(--chalk-dim); font-size:14px;"></div>
+      <div class="final-list" id="finalList"></div>
+      <div class="action-row" style="margin-top:18px;">
+        <button class="btn btn-check" id="restartBtn">처음부터 다시하기</button>
+      </div>
+    </div>
+
+  </div>
+  <footer class="hint">Chrome / Edge 브라우저의 마이크 권한을 허용하면 음성 인식을 사용할 수 있어요.</footer>
+</div>
+
+<script>
+const WORDS = [
+  { word: "offend", pos: "v." },
+  { word: "sympathize", pos: "v." },
+  { word: "standby", pos: "phr.", display: "stand by" },
+  { word: "contagious", pos: "adj." },
+  { word: "novel", pos: "adj." },
+  { word: "moisture", pos: "n." },
+  { word: "mystify", pos: "v." },
+  { word: "gloomy", pos: "adj." },
+  { word: "unite", pos: "v." },
+  { word: "wisdom", pos: "n." }
+];
+
+let current = 0;
+let results = []; // {word, correct}
+let recognizedLetters = [];
+let checked = false;
+let typeMode = false;
+
+const progressRow = document.getElementById('progressRow');
+const scoreText = document.getElementById('scoreText');
+const wordNum = document.getElementById('wordNum');
+const posTag = document.getElementById('posTag');
+const listenBtn = document.getElementById('listenBtn');
+const micBtn = document.getElementById('micBtn');
+const micLabel = document.getElementById('micLabel');
+const tilesEl = document.getElementById('tiles');
+const feedbackEl = document.getElementById('feedback');
+const revealEl = document.getElementById('reveal');
+const checkBtn = document.getElementById('checkBtn');
+const retryBtn = document.getElementById('retryBtn');
+const nextBtn = document.getElementById('nextBtn');
+const noticeEl = document.getElementById('notice');
+const toggleModeBtn = document.getElementById('toggleModeBtn');
+const typeArea = document.getElementById('typeArea');
+const typeInput = document.getElementById('typeInput');
+const micArea = document.getElementById('micArea');
+
+const quizScreen = document.getElementById('quizScreen');
+const finalScreen = document.getElementById('finalScreen');
+
+function buildProgress(){
+  progressRow.innerHTML = '';
+  WORDS.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'dot';
+    d.id = 'dot-' + i;
+    progressRow.appendChild(d);
+  });
+}
+buildProgress();
+
+function updateProgress(){
+  WORDS.forEach((_, i) => {
+    const d = document.getElementById('dot-' + i);
+    d.classList.remove('current','done-correct','done-wrong');
+    if (i === current) d.classList.add('current');
+    const r = results[i];
+    if (r) d.classList.add(r.correct ? 'done-correct' : 'done-wrong');
+  });
+}
+
+function updateScore(){
+  const correctCount = results.filter(r => r && r.correct).length;
+  scoreText.textContent = correctCount + ' / ' + results.filter(r=>r).length + ' (전체 ' + WORDS.length + '문제)';
+}
+
+function renderEmptyTiles(len){
+  tilesEl.innerHTML = '';
+  for (let i=0;i<len;i++){
+    const t = document.createElement('div');
+    t.className = 'tile empty';
+    t.textContent = '';
+    tilesEl.appendChild(t);
+  }
+}
+
+function loadWord(){
+  checked = false;
+  recognizedLetters = [];
+  const w = WORDS[current];
+  wordNum.textContent = (current+1) + ' / ' + WORDS.length;
+  posTag.textContent = '(' + w.pos + ')';
+  feedbackEl.textContent = '';
+  feedbackEl.className = 'feedback';
+  revealEl.classList.add('hidden');
+  nextBtn.classList.add('hidden');
+  checkBtn.disabled = true;
+  checkBtn.classList.remove('hidden');
+  retryBtn.classList.remove('hidden');
+  micLabel.textContent = typeMode ? '' : '눌러서 스펠링을 한 글자씩 말해보세요 (예: S · Y · M · P...)';
+  typeInput.value = '';
+  renderEmptyTiles(w.word.length);
+  updateProgress();
+  updateScore();
+}
+
+function speakWord(){
+  const w = WORDS[current];
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(w.display || w.word);
+  utter.lang = 'en-US';
+  utter.rate = 0.8;
+  window.speechSynthesis.speak(utter);
+}
+listenBtn.addEventListener('click', speakWord);
+
+// --- Speech recognition setup ---
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null;
+let listening = false;
+
+function normalizeToken(tok){
+  // strip punctuation, lowercase
+  let t = tok.toLowerCase().replace(/[^a-z]/g, '');
+  if (!t) return '';
+  // common single-letter phonetic misheard mappings
+  const map = {
+    are: 'r', ar: 'r',
+    why: 'y',
+    you: 'u',
+    see: 'c', sea: 'c',
+    be: 'b', bee: 'b',
+    dee: 'd',
+    eee: 'e', ee: 'e',
+    ef: 'f',
+    gee: 'g', jee: 'g',
+    aitch: 'h', h: 'h',
+    eye: 'i', ai: 'i',
+    jay: 'j',
+    kay: 'k', k: 'k',
+    el: 'l',
+    em: 'm',
+    en: 'n',
+    oh: 'o', owe: 'o',
+    pea: 'p', pee: 'p',
+    cue: 'q', queue: 'q',
+    ar2: 'r',
+    es: 's',
+    tea: 't', tee: 't',
+    you2: 'u',
+    vee: 'v',
+    double: 'w',
+    ex: 'x',
+    why2: 'y',
+    zee: 'z', zed: 'z'
+  };
+  if (map[t]) return map[t];
+  return t.charAt(0); // fallback: first letter of whatever was heard
+}
+
+function setupRecognition(){
+  if (!SR) return null;
+  const r = new SR();
+  r.lang = 'en-US';
+  r.continuous = true;
+  r.interimResults = true;
+  r.onresult = (e) => {
+    let letters = [];
+    for (let i=0;i<e.results.length;i++){
+      const transcript = e.results[i][0].transcript.trim();
+      transcript.split(/\s+/).forEach(tok => {
+        const norm = normalizeToken(tok);
+        if (norm) letters.push(norm);
+      });
+    }
+    recognizedLetters = letters;
+    renderTilesFromLetters(false);
+    checkBtn.disabled = recognizedLetters.length === 0;
+  };
+  r.onerror = (e) => {
+    showNotice('음성 인식 오류: ' + e.error + '. 타이핑 모드로 전환해보세요.');
+    stopListening();
+  };
+  r.onend = () => {
+    if (listening){ listening = false; micBtn.classList.remove('listening'); micLabel.textContent = '녹음이 끝났어요. 채점하기를 눌러주세요.'; }
+  };
+  return r;
+}
+
+function showNotice(msg){
+  noticeEl.textContent = msg;
+  noticeEl.classList.remove('hidden');
+}
+
+if (!SR){
+  showNotice('이 브라우저는 음성 인식을 지원하지 않아요. 타이핑 모드로 전환됩니다. (Chrome 또는 Edge 브라우저를 권장해요)');
+  switchToTypeMode();
+} else {
+  recognition = setupRecognition();
+}
+
+function startListening(){
+  if (!recognition) return;
+  recognizedLetters = [];
+  renderEmptyTiles(WORDS[current].word.length);
+  try {
+    recognition.start();
+    listening = true;
+    micBtn.classList.add('listening');
+    micLabel.textContent = '듣고 있어요... 한 글자씩 또박또박 말해주세요';
+  } catch(err){
+    showNotice('마이크를 시작할 수 없어요. 브라우저 권한을 확인해주세요.');
+  }
+}
+function stopListening(){
+  if (!recognition) return;
+  try { recognition.stop(); } catch(err){}
+  listening = false;
+  micBtn.classList.remove('listening');
+}
+micBtn.addEventListener('click', () => {
+  if (listening) stopListening(); else startListening();
+});
+
+function renderTilesFromLetters(final){
+  const w = WORDS[current].word;
+  tilesEl.innerHTML = '';
+  const len = Math.max(w.length, recognizedLetters.length);
+  for (let i=0;i<len;i++){
+    const t = document.createElement('div');
+    const heard = recognizedLetters[i];
+    const correctLetter = w[i];
+    if (heard === undefined){
+      t.className = 'tile empty';
+      t.textContent = correctLetter ? '' : '';
+    } else if (correctLetter === undefined){
+      t.className = 'tile extra';
+      t.textContent = heard;
+    } else if (final){
+      t.className = 'tile ' + (heard === correctLetter ? 'ok' : 'no');
+      t.textContent = heard;
+    } else {
+      t.className = 'tile';
+      t.textContent = heard;
+    }
+    tilesEl.appendChild(t);
+  }
+}
+
+// --- Type mode ---
+function switchToTypeMode(){
+  typeMode = true;
+  micArea.classList.add('hidden');
+  typeArea.classList.remove('hidden');
+  toggleModeBtn.textContent = '마이크로 말하기로 전환할게요';
+}
+function switchToMicMode(){
+  typeMode = false;
+  micArea.classList.remove('hidden');
+  typeArea.classList.add('hidden');
+  toggleModeBtn.textContent = '마이크 대신 타이핑으로 할게요';
+}
+toggleModeBtn.addEventListener('click', () => {
+  if (!SR && !typeMode){ return; } // already forced type mode
+  if (typeMode) switchToMicMode(); else switchToTypeMode();
+});
+typeInput.addEventListener('input', () => {
+  recognizedLetters = typeInput.value.toLowerCase().replace(/[^a-z]/g,'').split('');
+  renderTilesFromLetters(false);
+  checkBtn.disabled = recognizedLetters.length === 0;
+});
+
+// --- Check / retry / next ---
+checkBtn.addEventListener('click', () => {
+  if (listening) stopListening();
+  const w = WORDS[current].word;
+  const isCorrect = recognizedLetters.join('') === w;
+  renderTilesFromLetters(true);
+  checked = true;
+  results[current] = { word: WORDS[current].display || w, correct: isCorrect };
+  if (isCorrect){
+    feedbackEl.textContent = '정답이에요! 🎉';
+    feedbackEl.className = 'feedback correct';
+    revealEl.classList.add('hidden');
+  } else {
+    feedbackEl.textContent = '다시 도전해볼까요?';
+    feedbackEl.className = 'feedback wrong';
+    revealEl.innerHTML = '정답 스펠링: <b>' + (WORDS[current].display || w).toUpperCase().split('').join(' ') + '</b>';
+    revealEl.classList.remove('hidden');
+  }
+  checkBtn.disabled = true;
+  nextBtn.classList.remove('hidden');
+  updateProgress();
+  updateScore();
+});
+
+retryBtn.addEventListener('click', () => {
+  recognizedLetters = [];
+  checked = false;
+  feedbackEl.textContent = '';
+  feedbackEl.className = 'feedback';
+  revealEl.classList.add('hidden');
+  nextBtn.classList.add('hidden');
+  checkBtn.disabled = true;
+  typeInput.value = '';
+  renderEmptyTiles(WORDS[current].word.length);
+});
+
+nextBtn.addEventListener('click', () => {
+  if (current < WORDS.length - 1){
+    current++;
+    loadWord();
+  } else {
+    showFinal();
+  }
+});
+
+function showFinal(){
+  quizScreen.classList.add('hidden');
+  finalScreen.classList.remove('hidden');
+  const correctCount = results.filter(r => r && r.correct).length;
+  document.getElementById('finalScore').textContent = correctCount + ' / ' + WORDS.length + ' 맞혔어요!';
+  const msgEl = document.getElementById('finalMsg');
+  if (correctCount === WORDS.length) msgEl.textContent = '완벽해요! 모든 단어를 다 맞혔어요 🐝';
+  else if (correctCount >= WORDS.length * 0.7) msgEl.textContent = '잘했어요! 조금만 더 연습하면 완벽할 거예요.';
+  else msgEl.textContent = '틀린 단어를 다시 한 번 들어보고 연습해봐요.';
+
+  const listEl = document.getElementById('finalList');
+  listEl.innerHTML = '';
+  results.forEach(r => {
+    const row = document.createElement('div');
+    row.innerHTML = '<span>' + r.word + '</span><span class="' + (r.correct ? 'ok' : 'no') + '">' + (r.correct ? '✔ 정답' : '✘ 오답') + '</span>';
+    listEl.appendChild(row);
+  });
+}
+
+document.getElementById('restartBtn').addEventListener('click', () => {
+  current = 0;
+  results = [];
+  finalScreen.classList.add('hidden');
+  quizScreen.classList.remove('hidden');
+  loadWord();
+});
+
+loadWord();
+</script>
+</body>
+</html>
